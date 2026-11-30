@@ -5,10 +5,12 @@ import com.example.library.model.Book;
 import com.example.library.model.Fine;
 import com.example.library.model.Loan;
 import com.example.library.model.Member;
+import com.example.library.model.WaitingList;
 import com.example.library.repository.BookRepository;
 import com.example.library.repository.FineRepository;
 import com.example.library.repository.LoanRepository;
 import com.example.library.repository.MemberRepository;
+import com.example.library.repository.WaitingListRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,16 +31,21 @@ public class LoanService {
     private final FineRepository fineRepository;
     private final FineCalculator fineCalculator;
     private final Clock clock;
+    private final WaitingListService waitingListService;
+    private final WaitingListRepository waitingListRepository;
 
     public LoanService(LoanRepository loanRepository, BookRepository bookRepository,
                        MemberRepository memberRepository, FineRepository fineRepository,
-                       FineCalculator fineCalculator, Clock clock) {
+                       FineCalculator fineCalculator, Clock clock, WaitingListService waitingListService,
+                       WaitingListRepository waitingListRepository) {
         this.loanRepository = loanRepository;
         this.bookRepository = bookRepository;
         this.memberRepository = memberRepository;
         this.fineRepository = fineRepository;
         this.fineCalculator = fineCalculator;
         this.clock = clock;
+        this.waitingListService = waitingListService;
+        this.waitingListRepository = waitingListRepository;
     }
 
     @Transactional
@@ -54,8 +61,18 @@ public class LoanService {
         if (loanRepository.countByMemberIdAndReturnedOnIsNull(memberId) >= MAX_OPEN_LOANS) {
             throw BusinessRuleException.rejected("Member already has " + MAX_OPEN_LOANS + " books checked out");
         }
-        if (!book.hasAvailableCopy()) {
-            throw BusinessRuleException.rejected("No copies of '" + book.getTitle() + "' are available");
+
+        WaitingList waitingEntry = null;
+        if (book.hasAvailableCopy()) {
+            // Check if member is on waiting list. If so, remove them to allow checkout before others.
+            if (waitingListRepository.existsByBookAndMember(book, member)) {
+                waitingEntry = waitingListRepository.findFirstByBookOrderByRequestedAtAsc(book).get();
+                waitingListRepository.delete(waitingEntry);
+            }
+        } else {
+            // No copies available, add to waiting list
+            waitingListService.addMemberToWaitingList(book, member);
+            throw BusinessRuleException.rejected("No copies of '" + book.getTitle() + "' are available. Added to waiting list.");
         }
 
         LocalDate today = LocalDate.now(clock);

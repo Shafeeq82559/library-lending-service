@@ -16,6 +16,7 @@ public class FineCalculator {
         if (daysLate <= 0) {
             return BigDecimal.ZERO;
         }
-        return DAILY_RATE.multiply(BigDecimal.valueOf(daysLate));
+        BigDecimal fine = DAILY_RATE.multiply(BigDecimal.valueOf(daysLate));
+        return fine.max(new BigDecimal("10.00"));
     }
 }

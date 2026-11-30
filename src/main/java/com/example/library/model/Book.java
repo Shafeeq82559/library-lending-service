@@ -30,6 +30,8 @@ public class Book {
 
     private int availableCopies;
 
+    private int withdrawnCopies;
+
     protected Book() {
     }
 

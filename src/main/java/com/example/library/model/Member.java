@@ -30,6 +30,8 @@ public class Member {
     @Enumerated(EnumType.STRING)
     private PatronStanding standing = PatronStanding.GOOD;
 
+    private boolean suspended = false;
+
     private String standingNote;
 
     protected Member() {

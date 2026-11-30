@@ -9,6 +9,7 @@ import com.example.library.model.Member;
 import com.example.library.model.PatronStanding;
 import com.example.library.service.LoanService;
 import com.example.library.service.MemberService;
+import com.example.library.service.NotificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,10 +29,12 @@ public class MemberController {
 
     private final MemberService memberService;
     private final LoanService loanService;
+    private final NotificationService notificationService;
 
-    public MemberController(MemberService memberService, LoanService loanService) {
+    public MemberController(MemberService memberService, LoanService loanService, NotificationService notificationService) {
         this.memberService = memberService;
         this.loanService = loanService;
+        this.notificationService = notificationService;
     }
 
     @PostMapping
@@ -66,5 +69,10 @@ public class MemberController {
     @GetMapping("/{id}/fines")
     public List<Fine> fines(@PathVariable Long id) {
         return memberService.finesFor(id);
+    }
+
+    @PostMapping("/{id}/reminders/send")
+    public void sendReminders(@PathVariable Long id) {
+        notificationService.sendDueReminders(id);
     }
 }
